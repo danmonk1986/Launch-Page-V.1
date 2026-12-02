@@ -1,6 +1,8 @@
 import { defaultStart, finishIso, leftRunningGuess, startIso } from './lib/logStart';
 import { clashesFor, isAcked, settledRuns, type Clash } from './lib/schedule';
 import { ClashSheet } from './components/ClashSheet';
+import { BounceButton, BounceSheet } from './components/BounceBack';
+import { applyBounce, gatherSlipped, type BouncePlaced, type BounceRepeat } from './lib/bounceBack';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { claimDevice, releaseDevice, unsyncedCount } from './lib/account';
 import type { Session } from '@supabase/supabase-js';
@@ -2100,6 +2102,42 @@ export default function App() {
     }
   }
 
+  // BURN OUT BOUNCE BACK (Dan, Dec 1): everything that slipped (missed one-time launches, overdue tasks and steps,
+  // Planner decisions past their decide-by), re-fitted in one sheet. The header button shows from 3.
+  const [bounceOpen, setBounceOpen] = useState(false);
+  const offDayList = useMemo(() => d26Days.filter((d) => d.off).map((d) => d.day), [d26Days]);
+  const slipped = useMemo(
+    () => gatherSlipped({ launches, log: launchLog, tasks, decisions, now, offDays: offDayList }),
+    // Recount when the date changes, not every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [launches, launchLog, tasks, decisions, offDayList, isoDate(now)]
+  );
+  async function bounceBack(placed: BouncePlaced[], clear: BounceRepeat[]) {
+    const out = applyBounce(placed);
+    if (out.launches.length) {
+      // The task each launch was made from follows it (date and time), as on any launch edit.
+      const linked: Task[] = [];
+      for (const l of out.launches) {
+        const old = launches.find((x) => x.id === l.id);
+        if (!old) continue;
+        for (const t of tasksRef.current.filter((y) => y.launchId === l.id && !y.deletedAt)) {
+          const next = taskFromLaunch(old, l, t);
+          if (next) linked.push(next);
+        }
+      }
+      await launchOps.saveMany(out.launches);
+      if (linked.length) await taskOps.saveMany(linked);
+    }
+    if (out.tasks.length) await saveTasks(out.tasks);
+    if (out.decisions.length) await decisionOps.saveMany(out.decisions);
+    for (const r of clear) settleMissed(r.launch, r.day, 'cleared');
+    const n = placed.length;
+    const first = placed[0]?.day;
+    const last = placed[placed.length - 1]?.day;
+    const span = first && last ? (first === last ? ` on ${first.slice(5)}` : ` across ${first.slice(5)} → ${last.slice(5)}`) : '';
+    setStatus(`Bounced back: ${n} moved${span}${clear.length ? `, ${clear.length} repeating run${clear.length === 1 ? '' : 's'} cleared` : ''}.`);
+  }
+
   // Timed launches: pop the reminder when one is due and not handled today.
   useEffect(() => {
     if (reminder || pastAsk || missedList.length || offToday) return;
@@ -2747,6 +2785,7 @@ export default function App() {
           )
         }
       />
+      {!kb && !offToday && <BounceButton count={slipped.items.length + slipped.repeats.length} onOpen={() => setBounceOpen(true)} />}
       <div className="frame">
         {(routineProblem || storeProblem) && (
           <p className="notice" role="status">
@@ -3122,6 +3161,19 @@ export default function App() {
           />
         )}
       </Sheet>
+      <BounceSheet
+        open={bounceOpen}
+        onClose={() => setBounceOpen(false)}
+        items={slipped.items}
+        repeats={slipped.repeats}
+        launches={launches}
+        tasks={tasks}
+        events={events}
+        userId={userId}
+        now={now}
+        offDays={offDayList}
+        onApply={bounceBack}
+      />
       <ClashSheet
         clash={appClash}
         launches={[...launches, ...taskStands()]}
