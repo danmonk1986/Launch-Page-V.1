@@ -4998,25 +4998,23 @@ img.topbar-logo { max-width: min(600px, 40vw); object-fit: contain; object-posit
 }
 
 /* ---------- BURN OUT BOUNCE BACK (Dan, Dec 1) ---------- */
-/* Floats over the header, centred, only once 3+ things have slipped. */
+/* Dec 1 (Dan): sits right beside the header time, only once 3+ things have slipped. */
 .bounce-fab {
-  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 45;
-  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px 0 14px;
+  display: inline-flex; align-items: center; gap: 8px; align-self: center; min-height: 32px; padding: 0 6px 0 12px;
   border: 2px solid var(--accent-teal); border-radius: 999px; background: var(--night); color: var(--beige);
-  font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
-  box-shadow: 4px 4px 0 var(--accent-purple), 0 0 18px color-mix(in srgb, var(--accent-teal) 40%, transparent);
+  font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+  box-shadow: 3px 3px 0 var(--accent-purple), 0 0 14px color-mix(in srgb, var(--accent-teal) 35%, transparent);
   animation: bounce-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 .bounce-fab:hover { color: var(--accent-teal); }
-.bounce-fab:active { transform: translateX(-50%) translate(2px, 2px); box-shadow: 2px 2px 0 var(--accent-purple); }
-.bounce-count { min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--accent-teal); color: var(--night); font-size: 12px; letter-spacing: 0; }
+.bounce-fab:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--accent-purple); }
+.bounce-count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--accent-teal); color: var(--night); font-size: 11px; letter-spacing: 0; }
 .app[data-tone='light'] .bounce-fab { background: #ffffff; color: #444242; }
-@keyframes bounce-in { from { opacity: 0; transform: translateX(-50%) translateY(-16px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes bounce-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .bounce-fab { animation: none; } }
 @media (max-width: 700px) {
-  .bounce-fab { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); }
   .bounce-fab span { display: none; }
-  .bounce-fab { padding: 0 6px 0 10px; }
+  .bounce-fab { padding: 0 5px 0 8px; gap: 6px; min-height: 30px; }
 }
 
 .bounce { display: grid; gap: 12px; }

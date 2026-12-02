@@ -2780,12 +2780,11 @@ export default function App() {
               onEdit={() => setEditor({ open: true, routine: activeRoutine })}
             />
             </div>
-            <HeaderClock />
+            <HeaderClock beside={!offToday && <BounceButton count={slipped.items.length + slipped.repeats.length} onOpen={() => setBounceOpen(true)} />} />
           </>
           )
         }
       />
-      {!kb && !offToday && <BounceButton count={slipped.items.length + slipped.repeats.length} onOpen={() => setBounceOpen(true)} />}
       <div className="frame">
         {(routineProblem || storeProblem) && (
           <p className="notice" role="status">
