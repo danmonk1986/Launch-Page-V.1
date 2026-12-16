@@ -5043,3 +5043,23 @@ img.topbar-logo { max-width: min(600px, 40vw); object-fit: contain; object-posit
 @media (max-width: 640px) {
   .bounce-row label { grid-template-columns: 22px 62px minmax(0, 1fr); }
 }
+
+/* V20-549 (Dan, Dec 16): the public beta guide at /guide, white-sheet look like Welcome. */
+.guide { max-width: 720px; margin: 0 auto; padding: 32px 24px 64px; background: #ffffff; color: #444242; font: 400 16px/1.6 Roboto, system-ui, sans-serif; min-height: 100dvh; box-sizing: border-box; }
+.guide-back { display: inline-block; margin-bottom: 24px; color: #8869cb; font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+.guide-back:hover { color: #444242; }
+.guide-head img { display: block; width: min(320px, 70%); height: auto; margin-bottom: 16px; }
+.guide h1 { margin: 0 0 16px; font-size: 28px; line-height: 1.2; color: #1a1338; }
+.guide h2 { margin: 36px 0 10px; font-size: 20px; line-height: 1.3; color: #1a1338; }
+.guide-lede { font-size: 18px; }
+.guide p { margin: 0 0 12px; }
+.guide ol, .guide ul { margin: 0 0 12px; padding-left: 22px; }
+.guide li { margin-bottom: 8px; }
+.guide b { color: #1a1338; }
+.guide a { color: #8869cb; }
+.guide-foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid #e6e1f2; font-size: 14px; }
+html:has(.guide), body:has(.guide) { background: #ffffff; }
+.welcome-foot { gap: 24px; }
+.welcome-foot a.welcome-link { text-decoration: none; }
+.feedback-guide { margin-top: 12px; }
+.feedback-guide a { color: inherit; font-weight: 700; }

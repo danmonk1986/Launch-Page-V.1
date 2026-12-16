@@ -85,7 +85,16 @@ export function FeedbackFlag({ page }: { page: string }) {
             </button>
           </div>
         ) : (
-          <FeedbackForm id="feedback-flag-form" kind="flag" page={page} intro="Tell Dan what tripped you up, what you'd change, or what you love. Pick any of the three." onSent={() => setThanks(true)} />
+          <>
+            <FeedbackForm id="feedback-flag-form" kind="flag" page={page} intro="Tell Dan what tripped you up, what you'd change, or what you love. Pick any of the three." onSent={() => setThanks(true)} />
+            {/* V20-549: stuck? The beta guide opens in a new tab. */}
+            <p className="field-hint feedback-guide">
+              Stuck on something?{' '}
+              <a href="/guide" target="_blank" rel="noopener">
+                Read the beta guide
+              </a>
+            </p>
+          </>
         )}
       </Sheet>
     </>

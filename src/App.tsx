@@ -130,6 +130,7 @@ import {
 import { SettingsPanel, type SettingsTab } from './components/SettingsPanel';
 import { SignIn } from './components/SignIn';
 import { Welcome } from './components/Welcome';
+import { Guide, guidePath } from './components/Guide';
 import { Tour } from './components/Tour';
 import { Setup, resetSetupClock, setupStepFor } from './components/Setup';
 import { BETA_MODULES, BOOKS_MODULES, BetaContext, BooksContext, BooksToolsContext, booksPath, readLpMode, trackOf, writeLpMode, type LpMode } from './lib/beta';
@@ -2514,6 +2515,8 @@ export default function App() {
   const bgImage = shown.image;
   if (bgImage) (theme as Record<string, string>)['--bg-image'] = `url("${bgImage}")`;
   (theme as Record<string, string>)['--bg-colour'] = light ? settings.dayColour : settings.nightColour;
+  // V20-549: /guide is the public beta guide, readable signed in or out.
+  if (guidePath()) return <Guide />;
   if (switchingAccount) return <main className="signin signin-light" aria-busy="true" />;
   const bootUser = session?.user.id ?? null;
   const bootReady = bootGaveUp || !supabase || !session || (settingsLoaded && bgFor === bootUser && coreFor === bootUser && planFor === bootUser);

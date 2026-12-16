@@ -292,3 +292,10 @@ Dan didn't love the first layout: rebuilt from the "Knowledge Base Wireframe" ca
 - How it fits (`planBounce`): oldest first. A timed block keeps its own time of day if that's free, else the next free start that day, else the next day. It never lands on another launch, a timed task (1 h) or a timed calendar event (ours or Google's, 1 h); all-day events don't hold time. Off days are skipped. Each day is held to a cap of blocked hours (existing + moved in; 6 h default, 4 / 5 / 6 / 8 to pick). Today starts at the next quarter hour. Undated items (tasks, steps, decisions) go 3 a day.
 - The sheet: From today / From tomorrow, the daily cap, then the preview by day (+hours per day). Untick anything to leave it as it is; the rest re-fit around it. **Bounce back N** saves launches (their linked tasks follow), tasks (calendar and decisions follow, as on any task save) and decisions in one go.
 - V20-548 (Dan, Dec 1): the Bounce back button moved from floating over the header to right beside the header time (same pill, count badge; icon + count on phones).
+
+## Beta guide at /guide (V20-549, Dec 16)
+- Dan, Dec 16 (Expansion #4): the watched walkthroughs never happened, and the setup gate says testers set up **alone**. So the beta goes self-serve: invite, don't schedule, and give every tester the same written guide.
+- `/guide` is a public page (signed in or out), white-sheet look like Welcome: accept the invite → the 4 setup steps (incl. Always allow pop-ups for rockets) → what Launch / Snooze / Skip / Move to tomorrow do → first week (one timed launch a day, Tasks, Bounce back) → Feedback flag, day-7 and day-14 questions, hello@l4unchp4ge.com.
+- Linked from Welcome's footer (**Beta guide**, beside Request an invite) and from the Feedback sheet (**Stuck on something? Read the beta guide**, new tab). Meant to go in every invite email.
+- Same words as the Claude Doc "L4UNCH P4GE beta: getting started guide"; edit both together.
+- Still main only: testers' `production` branch needs it (with the day-7 / day-14 check-ins) before invites go out.

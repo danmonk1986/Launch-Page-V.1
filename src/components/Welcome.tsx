@@ -41,6 +41,10 @@ export function Welcome({ onSignIn, onTour, onRequest }: { onSignIn: () => void;
         <button type="button" className="welcome-link" onClick={onRequest}>
           Request an invite
         </button>
+        {/* V20-549: the beta guide, readable before signing in. */}
+        <a className="welcome-link" href="/guide">
+          Beta guide
+        </a>
       </footer>
     </main>
   );
