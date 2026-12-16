@@ -299,3 +299,10 @@ Dan didn't love the first layout: rebuilt from the "Knowledge Base Wireframe" ca
 - Linked from Welcome's footer (**Beta guide**, beside Request an invite) and from the Feedback sheet (**Stuck on something? Read the beta guide**, new tab). Meant to go in every invite email.
 - Same words as the Claude Doc "L4UNCH P4GE beta: getting started guide"; edit both together.
 - Still main only: testers' `production` branch needs it (with the day-7 / day-14 check-ins) before invites go out.
+
+## Day-7 / day-14 check-ins + gates per tester (V20-550, Dec 16)
+- Dan, Dec 16 (Expansion #4/#5): self-serve beta. The gates get filled without Dan in the room.
+- **Day 7** (a week after setup): "Your first week", five questions (setup, a finished timed launch + what for, what confused you, what you never opened, one change). **Day 14:** "Two weeks in", the fit question (Very / Somewhat / Not disappointed) + an optional reason. Testers only (not Books, not admin), after "How was setup?", one at a time. **Later** hides it until tomorrow; it never blocks the app. Answered once each (`account.day7At` / `day14At`).
+- Saved to `feedback` as kind `day7` / `day14` with `answers` (jsonb) (0078; backup.feedback_v20_550). They show in ⚙ › Beta Testers › Feedback ("Day 14 fit: …").
+- **⚙ › Beta Testers:** under each tester, gate chips: Setup (minutes, over 10 flagged) · Routine days · Launches (one-time, done of due, %) · Launch days · Day 7 (answered / due date) · Fit (answer / due date). Read per tester, never totals. Needs 0079 (admin_beta_overview gains the columns); without it they show dashes.
+- **Preview / test:** add `?checkin=7` or `?checkin=14` to the address to open one now. A preview saves with page "preview" and doesn't mark the account answered.

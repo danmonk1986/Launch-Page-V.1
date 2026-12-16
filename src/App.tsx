@@ -16,7 +16,8 @@ import { launchFromTask, taskFromLaunch } from './lib/linkSync';
 import { loadCached } from './lib/gcalCache';
 import { Header, type PageId } from './components/Header';
 import { FirstPassword } from './components/FirstPassword';
-import { FeedbackFlag, SetupFeedback } from './components/Feedback';
+import { CheckIn, FeedbackFlag, SetupFeedback } from './components/Feedback';
+import { daysSince } from './lib/feedback';
 import { HeaderClock } from './components/Clock';
 import { ComingSoon, LaunchPageHome } from './components/Dashboard';
 import { BudgetPage } from './components/Budget';
@@ -164,6 +165,19 @@ export default function App() {
   }, []);
   // V20-362 BETA MODE: testers always; the admin flips Main · Beta in ⚙ › Beta Testers (kept on this device).
   const isAdmin = session?.user.app_metadata?.role === 'admin';
+  // V20-550 (Dan, Dec 16): day-7 / day-14 check-ins. ?checkin=7 or ?checkin=14 opens one on demand (to test or preview);
+  // Later hides it until tomorrow.
+  const [checkinForce, setCheckinForce] = useState<7 | 14 | null>(() => {
+    const v = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('checkin') : null;
+    return v === '7' ? 7 : v === '14' ? 14 : null;
+  });
+  const [checkinLater, setCheckinLater] = useState(() => {
+    try {
+      return localStorage.getItem('lp.checkin.later') === new Date().toDateString();
+    } catch {
+      return false;
+    }
+  });
   const [lpMode, setLpModeState] = useState<LpMode>(readLpMode);
   const setLpMode = (m: LpMode) => {
     writeLpMode(m);
@@ -3312,6 +3326,43 @@ export default function App() {
           onDone={() => void handleSave({ account: { ...settings.account, setupFeedbackAt: new Date().toISOString() } as BrandSettings['account'] })}
         />
       )}
+      {(() => {
+        // V20-550: the day-7 check-in a week after setup, then the day-14 fit question. Testers only (not Books, not admin),
+        // after "How was setup?" is out of the way; one at a time, day 7 first.
+        const acc = settings.account;
+        const tester = session && beta && !books && !isAdmin && acc.setupDoneAt && acc.setupFeedbackAt;
+        const since = daysSince(acc.setupDoneAt);
+        const due: 7 | 14 | null = checkinForce ?? (!tester || checkinLater ? null : since >= 7 && !acc.day7At ? 7 : since >= 14 && !acc.day14At ? 14 : null);
+        if (!session || !due) return null;
+        const clearForce = () => {
+          if (checkinForce) {
+            setCheckinForce(null);
+            window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+          }
+        };
+        return (
+          <CheckIn
+            key={due}
+            day={due}
+            preview={!!checkinForce}
+            onDone={() => {
+              if (!checkinForce) void handleSave({ account: { ...acc, [due === 7 ? 'day7At' : 'day14At']: new Date().toISOString() } as BrandSettings['account'] });
+              clearForce();
+            }}
+            onLater={() => {
+              if (!checkinForce) {
+                try {
+                  localStorage.setItem('lp.checkin.later', new Date().toDateString());
+                } catch {
+                  /* storage off: it asks again next load */
+                }
+                setCheckinLater(true);
+              }
+              clearForce();
+            }}
+          />
+        );
+      })()}
       <SettingsPanel
         admin={isAdmin}
         beta={beta}

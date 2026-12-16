@@ -31,7 +31,9 @@ function device() {
   };
 }
 
-export async function sendFeedback(f: { kind: 'flag' | 'setup'; hangup: string | null; words: string; feeling: number | null; page: string; setupSeconds?: number | null }): Promise<string | null> {
+export type FeedbackKind = 'flag' | 'setup' | 'day7' | 'day14';
+
+export async function sendFeedback(f: { kind: FeedbackKind; hangup: string | null; words: string; feeling: number | null; page: string; setupSeconds?: number | null; answers?: Record<string, string> | null }): Promise<string | null> {
   if (!supabase) return 'No connection right now.';
   let build = '';
   try {
@@ -47,7 +49,28 @@ export async function sendFeedback(f: { kind: 'flag' | 'setup'; hangup: string |
     page: f.page,
     device: device(),
     app_build: build || null,
-    setup_seconds: f.setupSeconds ?? null
+    setup_seconds: f.setupSeconds ?? null,
+    // V20-550: the day-7 / day-14 check-ins keep their answers here (0078).
+    answers: f.answers ?? null
   });
   return error ? error.message : null;
 }
+
+/** V20-550 (Dan, Dec 16): the day-7 check-in, five questions a week after setup. */
+export const DAY7_QUESTIONS = [
+  { k: 'setup', q: 'Setup: how did it go, and where did you get stuck, if anywhere?' },
+  { k: 'launch', q: 'Did you make and finish a timed launch this week? What was it for?' },
+  { k: 'confusing', q: 'What confused you?' },
+  { k: 'unopened', q: 'What did you never open, and why?' },
+  { k: 'change', q: 'If you could change one thing, what would it be?' }
+] as const;
+
+/** V20-550: the day-14 fit question (the 40% "very disappointed" gate). */
+export const FIT_CHOICES = [
+  { v: 'very', label: 'Very disappointed' },
+  { v: 'somewhat', label: 'Somewhat disappointed' },
+  { v: 'not', label: 'Not disappointed' }
+] as const;
+
+/** Whole days from an ISO time to now. */
+export const daysSince = (iso?: string) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000) : -1);

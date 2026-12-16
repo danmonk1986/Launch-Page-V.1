@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Sheet, FormActions } from './Sheet';
-import { FEELINGS, HANGUPS, sendFeedback } from '../lib/feedback';
+import { DAY7_QUESTIONS, FEELINGS, FIT_CHOICES, HANGUPS, sendFeedback } from '../lib/feedback';
 
 /**
  * V20-446 (Dan, Nov 20): the feedback form, Dan's three parts: HANGUP ⌄ · Your words · Feeling.
@@ -130,6 +130,111 @@ export function SetupFeedback({ setupSeconds, onDone }: { setupSeconds: number |
             </button>
           </div>
         </>
+      )}
+    </Sheet>
+  );
+}
+
+/**
+ * V20-550 (Dan, Dec 16): the check-ins that fill the beta gates without Dan in the room.
+ * Day 7: five questions a week after setup. Day 14: the fit question ("How would you feel if you could no longer use
+ * L4UNCH P4GE?"), the 40% "very disappointed" gate. Answers land in `feedback` (kind day7 / day14, `answers`) and show
+ * by tester in ⚙ › Beta Testers. Later hides it until tomorrow; it never blocks the app.
+ */
+export function CheckIn({ day, preview, onDone, onLater }: { day: 7 | 14; preview?: boolean; onDone: () => void; onLater: () => void }) {
+  const [a, setA] = useState<Record<string, string>>({});
+  const [state, setState] = useState<'idle' | 'sending' | 'error' | 'thanks'>('idle');
+  const [err, setErr] = useState('');
+  const set = (k: string, v: string) => setA((x) => ({ ...x, [k]: v }));
+  const ready = day === 14 ? !!a.fit : DAY7_QUESTIONS.some((q) => (a[q.k] ?? '').trim()) || !!a.launched;
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready || state === 'sending') return;
+    setState('sending');
+    const clean = Object.fromEntries(Object.entries(a).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+    const words =
+      day === 14
+        ? clean.why || ''
+        : DAY7_QUESTIONS.map((q) => {
+            const v = q.k === 'launch' ? [clean.launched ? (clean.launched === 'yes' ? 'Yes.' : 'No.') : '', clean.launch ?? ''].filter(Boolean).join(' ') : clean[q.k];
+            return v ? `${q.q}\n${v}` : '';
+          })
+            .filter(Boolean)
+            .join('\n\n');
+    const hangup = day === 14 ? FIT_CHOICES.find((c) => c.v === clean.fit)?.label ?? null : 'Day 7 check-in';
+    const problem = await sendFeedback({ kind: day === 7 ? 'day7' : 'day14', hangup, words, feeling: null, page: preview ? 'preview' : 'checkin', answers: clean });
+    if (problem) {
+      setState('error');
+      setErr(`That didn't send: ${problem}`);
+      return;
+    }
+    setState('thanks');
+  };
+  const id = `checkin-${day}`;
+  return (
+    <Sheet open title={state === 'thanks' ? 'Thank you' : day === 7 ? 'Your first week' : 'Two weeks in'} onClose={state === 'thanks' ? onDone : onLater}>
+      {state === 'thanks' ? (
+        <div className="feedback-thanks">
+          <p>{day === 7 ? 'Thanks. Dan reads every answer, and it shapes what gets built next.' : 'Thanks. That one answer tells Dan more than anything else in the beta.'}</p>
+          <button type="button" className="btn" onClick={onDone}>
+            Back to my Launch Page
+          </button>
+        </div>
+      ) : (
+        <form id={id} className="feedback-form checkin-form" onSubmit={submit}>
+          <FormActions formId={id} saveDisabled={!ready || state === 'sending'} />
+          {day === 7 ? (
+            <>
+              <p className="field-hint">You've had L4UNCH P4GE for a week. Five quick questions; answer any you like, short is fine.</p>
+              {DAY7_QUESTIONS.map((q, i) => (
+                <label key={q.k} className="field">
+                  <span>
+                    {i + 1}. {q.q}
+                  </span>
+                  {q.k === 'launch' && (
+                    <span className="checkin-yesno" role="radiogroup" aria-label="Finished a timed launch?">
+                      {(['yes', 'no'] as const).map((v) => (
+                        <button key={v} type="button" role="radio" aria-checked={a.launched === v} className={`checkin-pill${a.launched === v ? ' is-on' : ''}`} onClick={() => set('launched', a.launched === v ? '' : v)}>
+                          {v === 'yes' ? 'Yes' : 'No'}
+                        </button>
+                      ))}
+                    </span>
+                  )}
+                  <textarea rows={2} maxLength={1000} value={a[q.k] ?? ''} placeholder={q.k === 'launch' ? 'What was it for?' : ''} onChange={(e) => set(q.k, e.target.value)} />
+                </label>
+              ))}
+            </>
+          ) : (
+            <>
+              <p className="field-hint">One question, two weeks in.</p>
+              <div className="field">
+                <span>How would you feel if you could no longer use L4UNCH P4GE?</span>
+                <div className="checkin-fit" role="radiogroup" aria-label="How would you feel if you could no longer use L4UNCH P4GE?">
+                  {FIT_CHOICES.map((c) => (
+                    <button key={c.v} type="button" role="radio" aria-checked={a.fit === c.v} className={`checkin-pill${a.fit === c.v ? ' is-on' : ''}`} onClick={() => set('fit', c.v)}>
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="field">
+                <span>What's the main reason? (optional)</span>
+                <textarea rows={3} maxLength={1000} value={a.why ?? ''} onChange={(e) => set('why', e.target.value)} />
+              </label>
+            </>
+          )}
+          {state === 'error' && <p className="pw-bad" role="alert">{err}</p>}
+          <div className="feedback-send">
+            <button type="submit" className="btn" disabled={!ready || state === 'sending'}>
+              {state === 'sending' ? 'Sending…' : 'Send'}
+            </button>
+          </div>
+          <div className="feedback-skip">
+            <button type="button" className="link-btn" onClick={onLater}>
+              Later
+            </button>
+          </div>
+        </form>
       )}
     </Sheet>
   );

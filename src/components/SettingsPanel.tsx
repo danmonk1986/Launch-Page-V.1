@@ -1142,8 +1142,10 @@ function ColourTile({ label, value, onChange }: { label: string; value: string; 
  * V20-359 (Dan, Nov 19): ⚙ › Beta Testers, the admin's read-out. One row per account (joined, setup, how long setup
  * took, days opened) and the invite requests. Numbers only: the database answers just the admin (0069).
  */
-type TesterRow = { email: string; joined: string; last_sign_in: string | null; setup: string; setup_seconds: number | null; days_opened: number; days_7: number; last_open: string | null; track?: 'launch' | 'books' | 'admin' };
-type FeedbackRow = { id: string; email: string | null; kind: 'flag' | 'setup'; hangup: string | null; words: string | null; feeling: number | null; page: string | null; device: { type?: string; browser?: string; screen?: string } | null; app_build: string | null; setup_seconds: number | null; status: 'new' | 'seen' | 'fixed'; bug_ref: string | null; created_at: string };
+type TesterRow = { email: string; joined: string; last_sign_in: string | null; setup: string; setup_seconds: number | null; days_opened: number; days_7: number; last_open: string | null; track?: 'launch' | 'books' | 'admin';
+  /** V20-550: the gate columns (0079); missing on an older database, so each shows a dash. */
+  setup_done_at?: string | null; routine_days?: number; launch_slots?: number; launch_slots_done?: number; runs_done?: number; run_days?: number; day7_at?: string | null; day14_at?: string | null };
+type FeedbackRow = { id: string; email: string | null; kind: 'flag' | 'setup' | 'day7' | 'day14'; answers?: Record<string, string> | null; hangup: string | null; words: string | null; feeling: number | null; page: string | null; device: { type?: string; browser?: string; screen?: string } | null; app_build: string | null; setup_seconds: number | null; status: 'new' | 'seen' | 'fixed'; bug_ref: string | null; created_at: string };
 const FEEL_FACE: Record<number, string> = { 1: '🤬', 2: '😬', 3: '😐', 4: '🙂', 5: '🥰' };
 type InviteRow = { id: string; name: string; email: string; note: string | null; created_at: string; invited_at?: string | null };
 /** V20-415 (Dan, Nov 19): Dan's own note on a tester (only he sees it). Saves itself when he clicks away. */
@@ -1165,6 +1167,35 @@ function TesterNote({ email, value, onSaved }: { email: string; value: string; o
       <input type="text" maxLength={1000} placeholder="Notes (only you see these)" value={text} onChange={(e) => { setText(e.target.value); setState('idle'); }} onBlur={() => void save()} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
       {state !== 'idle' && <small className={`tester-note-state${state === 'error' ? ' pw-bad' : ''}`}>{state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Not saved'}</small>}
     </label>
+  );
+}
+
+/**
+ * V20-550 (Dan, Dec 16): each tester's beta gates on one line, read per tester, never as totals (Expansion #4).
+ * Setup (alone in 10 min) · Routine days logged · one-time launches done of due · launch days · Day 7 · Day 14 fit.
+ */
+function TesterGates({ r, feedback }: { r: TesterRow; feedback: FeedbackRow[] }) {
+  const d = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '');
+  const plus = (iso: string | null | undefined, n: number) => (iso ? new Date(new Date(iso).getTime() + n * 86_400_000).toISOString() : null);
+  const n = (v?: number) => (v == null ? '—' : String(v));
+  const d7 = feedback.find((f) => f.kind === 'day7');
+  const d14 = feedback.find((f) => f.kind === 'day14');
+  const setupOk = r.setup_seconds != null && r.setup_seconds <= 600;
+  const pct = r.launch_slots ? Math.round(((r.launch_slots_done ?? 0) / r.launch_slots) * 100) : null;
+  const chip = (label: string, value: string, tone: 'ok' | 'open' | 'none') => (
+    <span className={`gate-chip is-${tone}`}>
+      <b>{label}</b> {value}
+    </span>
+  );
+  return (
+    <div className="tester-gates" aria-label={`Beta gates for ${r.email}`}>
+      {chip('Setup', r.setup_seconds == null ? 'not yet' : `${Math.max(1, Math.round(r.setup_seconds / 60))} min${setupOk ? '' : ' (over 10)'}`, r.setup_seconds == null ? 'none' : setupOk ? 'ok' : 'open')}
+      {chip('Routine', `${n(r.routine_days)} days`, r.routine_days ? 'ok' : 'none')}
+      {chip('Launches', r.launch_slots ? `${r.launch_slots_done ?? 0} of ${r.launch_slots} done${pct != null ? ` (${pct}%)` : ''}` : '—', r.launch_slots ? (pct != null && pct >= 60 ? 'ok' : 'open') : 'none')}
+      {chip('Launch days', n(r.run_days), r.run_days ? 'ok' : 'none')}
+      {chip('Day 7', d7 ? `answered ${d(d7.created_at)}` : r.day7_at ? `answered ${d(r.day7_at)}` : r.setup_done_at ? `due ${d(plus(r.setup_done_at, 7))}` : '—', d7 || r.day7_at ? 'ok' : 'none')}
+      {chip('Fit', d14 ? (d14.hangup ?? 'answered') : r.day14_at ? 'answered' : r.setup_done_at ? `due ${d(plus(r.setup_done_at, 14))}` : '—', d14 ? (d14.answers?.fit === 'very' ? 'ok' : 'open') : 'none')}
+    </div>
   );
 }
 
@@ -1383,6 +1414,7 @@ function BetaTesters({ lpMode, onLpMode }: { lpMode: LpMode; onLpMode?: (m: LpMo
                   </tr>
                   <tr className="tester-note-row">
                     <td colSpan={8}>
+                      <TesterGates r={r} feedback={feedback.filter((f) => (f.email ?? '').toLowerCase() === r.email.toLowerCase())} />
                       {trackMsg[r.email] && <span className="field-hint tester-track-msg">{trackMsg[r.email]}</span>}
                       <TesterNote email={r.email} value={noteFor(r.email)} onSaved={keepNote} />
                     </td>
@@ -1488,7 +1520,7 @@ function BetaTesters({ lpMode, onLpMode }: { lpMode: LpMode; onLpMode?: (m: LpMo
               <div className="beta-feedback-body">
                 <div className="beta-feedback-top">
                   {f.feeling ? <span className="beta-feedback-face" title={`Feeling ${f.feeling} of 5`}>{FEEL_FACE[f.feeling]}</span> : null}
-                  <b>{f.kind === 'setup' ? 'Setup' : f.hangup ?? 'Feedback'}</b>
+                  <b>{f.kind === 'setup' ? 'Setup' : f.kind === 'day14' ? `Day 14 fit: ${f.hangup ?? '—'}` : f.hangup ?? 'Feedback'}</b>
                   {f.kind === 'setup' && f.hangup ? <span> · {f.hangup}</span> : null}
                 </div>
                 {f.words && <p className="beta-feedback-words">{f.words}</p>}

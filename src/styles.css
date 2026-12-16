@@ -5063,3 +5063,15 @@ html:has(.guide), body:has(.guide) { background: #ffffff; }
 .welcome-foot a.welcome-link { text-decoration: none; }
 .feedback-guide { margin-top: 12px; }
 .feedback-guide a { color: inherit; font-weight: 700; }
+
+/* V20-550 (Dan, Dec 16): the day-7 / day-14 check-ins and each tester's gate chips in ⚙ › Beta Testers. */
+.checkin-form textarea { width: 100%; box-sizing: border-box; }
+.checkin-yesno, .checkin-fit { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.checkin-pill { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; opacity: 0.8; }
+.checkin-pill.is-on { opacity: 1; background: var(--accent-teal, #06f9c2); border-color: var(--accent-teal, #06f9c2); color: #120d2a; font-weight: 700; }
+.tester-gates { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.gate-chip { display: inline-flex; gap: 4px; align-items: baseline; padding: 3px 10px; border-radius: 999px; font-size: 12px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+.gate-chip b { font-weight: 700; }
+.gate-chip.is-ok { border-color: var(--accent-teal, #06f9c2); }
+.gate-chip.is-open { border-color: #c24e08; }
+.gate-chip.is-none { opacity: 0.6; }
